@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Photo Frame">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#eef1ee">
+<title>Photo Frame</title>
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#18262b;--soft:#5d6f73;--line:#cfd8d6;--accent:#1b5e6b;--on:#fff;--danger:#a33a3a}
+@media (prefers-color-scheme:dark){:root{--bg:#111a1d;--card:#1a272b;--ink:#e8eeee;--soft:#93a6a9;--line:#2c3d42;--accent:#6bb5c4;--on:#0d1517;--danger:#e08080}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,sans-serif;
+ padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 28px)}
+main{max-width:520px;margin:0 auto}
+h1{font:600 30px/1.2 "Iowan Old Style",Georgia,serif;margin:22px 0 4px}
+h2{font:600 19px/1.3 "Iowan Old Style",Georgia,serif;margin:28px 0 10px}
+p{margin:0 0 8px;color:var(--soft)}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px}
+.add{display:block;width:100%;padding:20px;background:var(--accent);color:var(--on);font-weight:600;font-size:20px}
+.add:disabled{opacity:.6}
+.modes{display:grid;gap:10px}
+.mode{display:block;width:100%;text-align:left;padding:14px 16px;background:var(--card);border:2px solid var(--line)}
+.mode b{display:block;font-size:18px}.mode span{color:var(--soft);font-size:15px}
+.mode[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 6px 0 0 var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);
+ border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
+select,input[type=text],input[type=email],input[type=password]{background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+input[type=email],input[type=password]{display:block;width:100%;margin-bottom:12px}
+.step{display:flex;align-items:center;gap:10px}
+.step button{width:44px;height:44px;background:var(--bg);border:1px solid var(--line);font-size:22px}
+.step output{min-width:36px;text-align:center;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:4px;right:4px;width:32px;height:32px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;border-radius:50%}
+.msg{min-height:24px;margin:10px 0;font-weight:500}.err{color:var(--danger)}
+.link{background:none;color:var(--soft);text-decoration:underline;padding:8px 0;font-size:15px}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+
+<section id="login" hidden>
+  <h1>Photo Frame</h1>
+  <p>Enter the family code once. This phone will remember it.</p>
+  <form id="loginForm" style="margin-top:18px">
+    <input id="code" type="password" placeholder="Family code" autocomplete="off" autocapitalize="none" required>
+    <button class="add" type="submit">Continue</button>
+  </form>
+  <div id="loginMsg" class="msg err"></div>
+</section>
+
+<section id="app" hidden>
+  <h1>Photo Frame</h1>
+  <p id="count"></p>
+  <input id="file" type="file" accept="image/*" multiple hidden>
+  <button id="addBtn" class="add">Add photos</button>
+  <div id="msg" class="msg" role="status"></div>
+
+  <h2>How should photos appear?</h2>
+  <div class="modes" id="modes">
+    <button class="mode" data-mode="slideshow"><b>Slideshow</b><span>One photo at a time, fading to the next</span></button>
+    <button class="mode" data-mode="panorama"><b>Panorama</b><span>Photos glide across the screen without stopping</span></button>
+    <button class="mode" data-mode="sketch"><b>Sketch</b><span>Each photo is drawn line by line, like a pencil drawing</span></button>
+  </div>
+
+  <h2>Settings</h2>
+  <div class="row"><label for="interval">Time on each photo</label>
+    <select id="interval">
+      <option value="5">5 seconds</option><option value="10">10 seconds</option>
+      <option value="30">30 seconds</option><option value="60">1 minute</option>
+      <option value="300">5 minutes</option><option value="900">15 minutes</option>
+    </select></div>
+  <div class="row"><label for="shuffle">Mix up the order</label><input id="shuffle" type="checkbox"></div>
+  <div class="row"><span>Photos to keep</span>
+    <div class="step"><button id="less" aria-label="Keep fewer">−</button><output id="limit">50</output><button id="more" aria-label="Keep more">+</button></div></div>
+  <p>When you go over this number, the oldest photos are removed.</p>
+
+  <h2>Your photos</h2>
+  <div id="grid" class="grid"></div>
+  <p id="empty" hidden>No photos yet. Tap “Add photos” to choose some.</p>
+
+  <button id="out" class="link" style="margin-top:28px">Forget the code on this phone</button>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const SUPABASE_URL = "https://nmhxnmsiztnlftizzqul.supabase.co";
+const SUPABASE_KEY = "sb_publishable_8K6B_MxD9m6Ham7pTl5K3w_bykvyV6_";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+let settings = {mode:"slideshow", interval_seconds:10, photo_limit:50, shuffle:false}, photos = [];
+
+const say = (t, bad) => { const m = $("#msg"); m.textContent = t; m.className = "msg" + (bad ? " err" : ""); };
+const url = p => sb.storage.from("photos").getPublicUrl(p).data.publicUrl;
+
+const API = "PASTE_YOUR_WORKER_URL_HERE"; // e.g. https://frame-api.yourname.workers.dev
+async function api(action, args = {}) {
+  const r = await fetch(API, { method: "POST",
+    headers: { "content-type": "application/json", apikey: SUPABASE_KEY, "x-frame-code": localStorage.getItem("frameCode") || "" },
+    body: JSON.stringify({ action, ...args }) });
+  if (r.status === 401) { localStorage.removeItem("frameCode"); $("#app").hidden = true; $("#login").hidden = false; throw new Error("code"); }
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "failed"); return j;
+}
+async function start() {
+  if (localStorage.getItem("frameCode")) { $("#app").hidden = false; await load(); } else $("#login").hidden = false;
+}
+$("#loginForm").onsubmit = async e => {
+  e.preventDefault(); localStorage.setItem("frameCode", $("#code").value.trim());
+  try { await api("check"); } catch (err) {
+    $("#loginMsg").textContent = err.message === "code" ? "That code didn't work. Check it and try again." : "Couldn't connect. Check your internet and try again."; return; }
+  $("#loginMsg").textContent = ""; $("#login").hidden = true; $("#app").hidden = false; load();
+};
+$("#out").onclick = () => { localStorage.removeItem("frameCode"); location.reload(); };
+
+async function load() {
+  const s = await sb.from("settings").select("*").eq("id", 1).single();
+  if (s.data) settings = s.data;
+  const p = await sb.from("photos").select("*").order("created_at", { ascending: false });
+  photos = p.data || [];
+  if (s.error || p.error) say("Couldn't reach the photo frame's storage. Check your internet connection.", true);
+  render();
+}
+
+function render() {
+  document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === settings.mode));
+  $("#interval").value = String(settings.interval_seconds);
+  $("#shuffle").checked = settings.shuffle;
+  $("#limit").textContent = settings.photo_limit;
+  $("#count").textContent = photos.length === 1 ? "1 photo on the frame" : photos.length + " photos on the frame";
+  $("#empty").hidden = photos.length > 0;
+  const g = $("#grid"); g.innerHTML = "";
+  photos.forEach(ph => {
+    const d = document.createElement("div"); d.className = "ph";
+    d.innerHTML = '<img loading="lazy" alt="">'; d.firstChild.src = url(ph.storage_path);
+    const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Remove this photo");
+    x.onclick = () => removePhotos([ph], "Remove this photo from the frame?");
+    d.appendChild(x); g.appendChild(d);
+  });
+}
+
+async function save(patch) {
+  Object.assign(settings, patch); render();
+  try { await api("save_settings", { patch }); say("Saved. The frame will update in a few seconds."); }
+  catch (e) { say("That change didn't save. Try again.", true); }
+}
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => save({ mode: b.dataset.mode }));
+$("#interval").onchange = e => save({ interval_seconds: +e.target.value });
+$("#shuffle").onchange = e => save({ shuffle: e.target.checked });
+$("#more").onclick = () => { if (settings.photo_limit < 200) save({ photo_limit: settings.photo_limit + 5 > 200 ? 200 : settings.photo_limit + 5 }); };
+$("#less").onclick = async () => {
+  const n = Math.max(1, settings.photo_limit - 5), doomed = photos.length - n;
+  if (doomed > 0 && !confirm("This will remove " + doomed + " of your oldest photos. Continue?")) return;
+  await save({ photo_limit: n }); await load();
+};
+
+async function removePhotos(list, ask) {
+  if (ask && !confirm(ask)) return;
+  try { await api("delete_photos", { ids: list.map(p => p.id) }); photos = photos.filter(p => !list.includes(p)); render(); }
+  catch (e) { say("That photo couldn't be removed. Try again.", true); }
+}
+
+// Resize so the height is at most 480 and the width at most 1600 (the frame is 800 x 480).
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, 480 / bmp.height, 1600 / bmp.width);
+  const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
+  return c;
+}
+// Edge detection: dark lines on white, used by Sketch mode.
+function lines(c) {
+  const w = c.width, h = c.height, px = c.getContext("2d").getImageData(0, 0, w, h).data, g = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = .3 * px[i * 4] + .59 * px[i * 4 + 1] + .11 * px[i * 4 + 2];
+  const o = document.createElement("canvas"); o.width = w; o.height = h;
+  const oc = o.getContext("2d"), od = oc.createImageData(w, h); od.data.fill(255);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const p = y * w + x;
+    const gx = -g[p-w-1] + g[p-w+1] - 2*g[p-1] + 2*g[p+1] - g[p+w-1] + g[p+w+1];
+    const gy = -g[p-w-1] - 2*g[p-w] - g[p-w+1] + g[p+w-1] + 2*g[p+w] + g[p+w+1];
+    const v = 255 - Math.min(255, Math.hypot(gx, gy) * 1.6), q = p * 4;
+    od.data[q] = od.data[q+1] = od.data[q+2] = v;
+  }
+  oc.putImageData(od, 0, 0); return o;
+}
+const jpeg = c => new Promise(r => c.toBlob(r, "image/jpeg", .85));
+
+$("#addBtn").onclick = () => $("#file").click();
+$("#file").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ""; if (!files.length) return;
+  $("#addBtn").disabled = true; let done = 0, failed = 0;
+  for (const f of files) {
+    say("Adding photo " + (done + failed + 1) + " of " + files.length + "…");
+    try {
+      const c = await shrink(f), id = crypto.randomUUID();
+      const a = id + ".jpg", b = id + "-sketch.jpg";
+      const { uploads } = await api("sign_upload", { names: [a, b] }), bk = sb.storage.from("photos");
+      const u1 = await bk.uploadToSignedUrl(a, uploads[0].token, await jpeg(c), { contentType: "image/jpeg" });
+      const u2 = await bk.uploadToSignedUrl(b, uploads[1].token, await jpeg(lines(c)), { contentType: "image/jpeg" });
+      if (u1.error || u2.error) throw new Error("upload");
+      await api("add_photo", { storage_path: a, sketch_path: b, width: c.width, height: c.height }); done++;
+    } catch (err) { failed++; }
+  }
+  await load(); $("#addBtn").disabled = false;
+    failed ? say(done + " added, " + failed + " didn't work. Try those again.", true)
+         : say(done === 1 ? "Photo added." : done + " photos added.");
+};
+
+start();
+</script>
+</body>
+</html>
