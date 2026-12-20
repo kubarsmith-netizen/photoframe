@@ -23,7 +23,7 @@ button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:14px}
 .add{display:block;width:100%;padding:20px;background:var(--accent);color:var(--on);font-weight:600;font-size:20px}
 .add:disabled{opacity:.6}
-.modes{display:grid;gap:10px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mode{display:block;width:100%;text-align:left;padding:14px 16px;background:var(--card);border:2px solid var(--line)}
 .mode b{display:block;font-size:18px}.mode span{color:var(--soft);font-size:15px}
 .mode[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 6px 0 0 var(--accent)}
@@ -68,8 +68,12 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--accent)}
   <h2>How should photos appear?</h2>
   <div class="modes" id="modes">
     <button class="mode" data-mode="slideshow"><b>Slideshow</b><span>One photo at a time, fading to the next</span></button>
-    <button class="mode" data-mode="panorama"><b>Panorama</b><span>Photos glide across the screen without stopping</span></button>
-    <button class="mode" data-mode="sketch"><b>Sketch</b><span>Each photo is drawn line by line, like a pencil drawing</span></button>
+    <button class="mode" data-mode="panorama"><b>Panorama</b><span>Photos glide across the screen</span></button>
+    <button class="mode" data-mode="sketch"><b>Sketch</b><span>Each photo is drawn like a pencil sketch</span></button>
+    <button class="mode" data-mode="pixel"><b>Pixel</b><span>Chunky retro pixel art</span></button>
+    <button class="mode" data-mode="bw"><b>Black &amp; white</b><span>Classic monochrome photos</span></button>
+    <button class="mode" data-mode="dither"><b>Retro dots</b><span>Black and white dots, like an early computer</span></button>
+    <button class="mode" data-mode="sepia"><b>Vintage</b><span>Warm, old-photo brown tones</span></button>
   </div>
 
   <h2>Settings</h2>
