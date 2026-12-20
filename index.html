@@ -50,7 +50,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--accent)}
 
 <section id="login" hidden>
   <h1>Photo Frame</h1>
-  <p>Enter the family code once. This phone will remember it.</p>
+  <p>Enter Code</p>
   <form id="loginForm" style="margin-top:18px">
     <input id="code" type="password" placeholder="Family code" autocomplete="off" autocapitalize="none" required>
     <button class="add" type="submit">Continue</button>
@@ -104,7 +104,7 @@ let settings = {mode:"slideshow", interval_seconds:10, photo_limit:50, shuffle:f
 const say = (t, bad) => { const m = $("#msg"); m.textContent = t; m.className = "msg" + (bad ? " err" : ""); };
 const url = p => sb.storage.from("photos").getPublicUrl(p).data.publicUrl;
 
-const API = "PASTE_YOUR_WORKER_URL_HERE"; // e.g. https://frame-api.yourname.workers.dev
+const API = "photoframe.shortcircuits-rc.workers.dev"; // e.g. https://frame-api.yourname.workers.dev
 async function api(action, args = {}) {
   const r = await fetch(API, { method: "POST",
     headers: { "content-type": "application/json", apikey: SUPABASE_KEY, "x-frame-code": localStorage.getItem("frameCode") || "" },
