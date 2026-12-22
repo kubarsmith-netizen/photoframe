@@ -155,6 +155,7 @@ function render() {
   $("#limit").textContent = settings.photo_limit;
   $("#count").textContent = photos.length === 1 ? "1 photo on the frame" : photos.length + " photos on the frame";
   $("#empty").hidden = photos.length > 0;
+  $("#transition").value = String(settings.transition_seconds || 4);
   const g = $("#grid"); g.innerHTML = "";
   photos.forEach(ph => {
     const d = document.createElement("div"); d.className = "ph";
@@ -173,8 +174,10 @@ async function save(patch) {
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => save({ mode: b.dataset.mode }));
 $("#interval").onchange = e => save({ interval_seconds: +e.target.value });
 $("#shuffle").onchange = e => save({ shuffle: e.target.checked });
+$("#transition").onchange = e => save({ transition_seconds: +e.target.value });
 $("#more").onclick = () => { if (settings.photo_limit < 200) save({ photo_limit: settings.photo_limit + 5 > 200 ? 200 : settings.photo_limit + 5 }); };
 $("#less").onclick = async () => {
+ 
   const n = Math.max(1, settings.photo_limit - 5), doomed = photos.length - n;
   if (doomed > 0 && !confirm("This will remove " + doomed + " of your oldest photos. Continue?")) return;
   await save({ photo_limit: n }); await load();
