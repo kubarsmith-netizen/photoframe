@@ -7,41 +7,42 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Photo Frame">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#eef1ee">
+<meta name="theme-color" content="#111111">
 <title>Photo Frame</title>
 <style>
-:root{--bg:#eef1ee;--card:#fff;--ink:#18262b;--soft:#5d6f73;--line:#cfd8d6;--accent:#1b5e6b;--on:#fff;--danger:#a33a3a}
-@media (prefers-color-scheme:dark){:root{--bg:#111a1d;--card:#1a272b;--ink:#e8eeee;--soft:#93a6a9;--line:#2c3d42;--accent:#6bb5c4;--on:#0d1517;--danger:#e08080}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,sans-serif;
- padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 28px)}
+:root{color-scheme:dark}
+body{margin:0;background:#111;color:#eee;font:17px/1.3 system-ui,sans-serif;
+ padding:env(safe-area-inset-top) 10px calc(env(safe-area-inset-bottom) + 28px)}
 main{max-width:520px;margin:0 auto}
-h1{font:600 30px/1.2 "Iowan Old Style",Georgia,serif;margin:22px 0 4px}
-h2{font:600 19px/1.3 "Iowan Old Style",Georgia,serif;margin:28px 0 10px}
-p{margin:0 0 8px;color:var(--soft)}
-button,select,input{font:inherit;color:inherit}
-button{cursor:pointer;border:0;border-radius:14px}
-.add{display:block;width:100%;padding:20px;background:var(--accent);color:var(--on);font-weight:600;font-size:20px}
-.add:disabled{opacity:.6}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mode{display:block;width:100%;text-align:left;padding:14px 16px;background:var(--card);border:2px solid var(--line)}
-.mode b{display:block;font-size:18px}.mode span{color:var(--soft);font-size:15px}
-.mode[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 6px 0 0 var(--accent)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);
- border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
-select,input[type=text],input[type=email],input[type=password]{background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-input[type=email],input[type=password]{display:block;width:100%;margin-bottom:12px}
-.step{display:flex;align-items:center;gap:10px}
-.step button{width:44px;height:44px;background:var(--bg);border:1px solid var(--line);font-size:22px}
-.step output{min-width:36px;text-align:center;font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+h1{font-size:34px;margin:14px 0 2px;transform:rotate(-.6deg)}
+h2{font-size:21px;margin:22px 0 8px;display:inline-block;padding:0;transform:rotate(.4deg)}
+p{margin:0 0 8px}
+button,select,input{font:inherit;color:#eee}
+button{cursor:pointer;background:#333;border:1px solid #777;border-radius:4px}
+button:active{border-style:inset}
+.add{display:block;width:100%;padding:12px;background:#6cbf6c;color:#000;border:2px solid #4a8f4a;font-size:22px;font-weight:bold}
+.add:disabled{opacity:.5}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.mode{display:block;width:100%;text-align:left;padding:7px 8px}
+.mode b{display:block}.mode span{font-size:13px}
+
+.mode[aria-pressed=true]{border:2px dashed #e06666}
+.mode[aria-pressed=true] b::after{content:""}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px dotted #888;padding:8px 0;margin-bottom:4px}
+select,input[type=text],input[type=email],input[type=password]{background:#222;border:1px solid #777;border-radius:4px;padding:8px}
+input[type=email],input[type=password]{display:block;width:100%;box-sizing:border-box;margin-bottom:10px}
+.step{display:flex;align-items:center;gap:8px}
+.step button{width:44px;height:44px;font-size:22px}
+.step output{min-width:36px;text-align:center;font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ph{position:relative;aspect-ratio:1;background:#ccc;border:3px solid #ddd;transform:rotate(-.8deg)}
+.ph:nth-child(2n){transform:rotate(.9deg)}.ph:nth-child(3n){transform:rotate(.5deg)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.ph button{position:absolute;top:4px;right:4px;width:32px;height:32px;background:rgba(0,0,0,.6);color:#fff;font-size:18px;border-radius:50%}
-.msg{min-height:24px;margin:10px 0;font-weight:500}.err{color:var(--danger)}
-.link{background:none;color:var(--soft);text-decoration:underline;padding:8px 0;font-size:15px}
-input[type=checkbox]{width:26px;height:26px;accent-color:var(--accent)}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ph button{position:absolute;top:2px;right:2px;width:32px;height:32px;padding:0;background:#b94a4a;color:#fff;font-weight:bold}
+.msg{min-height:24px;margin:8px 0;font-weight:bold;color:#eee}
+.link{background:none;border:0;color:#eee;text-decoration:underline;padding:8px 0;font-size:15px}
+input[type=checkbox]{width:26px;height:26px}
+:focus-visible{outline:3px solid #6cf;outline-offset:2px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -79,8 +80,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--accent)}
     <button class="mode" data-mode="colorsketch"><b>Image sketch, color</b><span>Appears dot by dot over the last photo</span></button>
     <button class="mode" data-mode="bwsketch"><b>Image sketch, black and white</b><span>The same, in monochrome</span></button>
     <button class="mode" data-mode="curtain"><b>Curtain</b><span>Opens from the middle</span></button>
-</div>
-
+  </div>
 
   <h2>Settings</h2>
   <div class="row"><label for="interval">Time on each photo</label>
@@ -94,15 +94,15 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--accent)}
      <option value="900">15 minutes</option><option value="1800">30 minutes</option>
      <option value="3600">1 hour</option>
    </select></div>
- <div class="row"><label for="transition">Transition time</label>
-  <select id="transition">
-    <option value="0.5">0.5 seconds</option><option value="1">1 second</option>
-    <option value="2">2 seconds</option><option value="3">3 seconds</option>
-    <option value="4">4 seconds</option><option value="6">6 seconds</option>
-    <option value="8">8 seconds</option><option value="10">10 seconds</option>
-    <option value="15">15 seconds</option><option value="20">20 seconds</option>
-    <option value="30">30 seconds</option>
-  </select></div>
+  <div class="row"><label for="transition">Transition time</label>
+   <select id="transition">
+     <option value="0.5">0.5 seconds</option><option value="1">1 second</option>
+     <option value="2">2 seconds</option><option value="3">3 seconds</option>
+     <option value="4">4 seconds</option><option value="6">6 seconds</option>
+     <option value="8">8 seconds</option><option value="10">10 seconds</option>
+     <option value="15">15 seconds</option><option value="20">20 seconds</option>
+     <option value="30">30 seconds</option>
+   </select></div>
   <div class="row"><label for="shuffle">Mix up the order</label><input id="shuffle" type="checkbox"></div>
   <div class="row"><span>Photos to keep</span>
     <div class="step"><button id="less" aria-label="Keep fewer">−</button><output id="limit">50</output><button id="more" aria-label="Keep more">+</button></div></div>
@@ -185,7 +185,6 @@ $("#shuffle").onchange = e => save({ shuffle: e.target.checked });
 $("#transition").onchange = e => save({ transition_seconds: +e.target.value });
 $("#more").onclick = () => { if (settings.photo_limit < 200) save({ photo_limit: settings.photo_limit + 5 > 200 ? 200 : settings.photo_limit + 5 }); };
 $("#less").onclick = async () => {
- 
   const n = Math.max(1, settings.photo_limit - 5), doomed = photos.length - n;
   if (doomed > 0 && !confirm("This will remove " + doomed + " of your oldest photos. Continue?")) return;
   await save({ photo_limit: n }); await load();
