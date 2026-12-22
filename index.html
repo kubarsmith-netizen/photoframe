@@ -169,7 +169,7 @@ function render() {
 async function save(patch) {
   Object.assign(settings, patch); render();
   try { await api("save_settings", { patch }); say("Saved. The frame will update in a few seconds."); }
-  catch (e) { say("That change didn't save. Try again.", true); }
+  catch (e) { say("Didn't save: " + e.message, true); }
 }
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => save({ mode: b.dataset.mode }));
 $("#interval").onchange = e => save({ interval_seconds: +e.target.value });
