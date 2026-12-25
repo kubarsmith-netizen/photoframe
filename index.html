@@ -25,22 +25,19 @@ button:active{border-style:inset}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .mode{display:block;width:100%;text-align:left;padding:7px 8px}
 .mode b{display:block}.mode span{font-size:13px}
-
 .mode[aria-pressed=true]{border:2px dashed #e06666}
-.mode[aria-pressed=true] b::after{content:""}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px dotted #888;padding:8px 0;margin-bottom:4px}
-select,input[type=text],input[type=email],input[type=password]{background:#222;border:1px solid #777;border-radius:4px;padding:8px}
-input[type=email],input[type=password]{display:block;width:100%;box-sizing:border-box;margin-bottom:10px}
-.step{display:flex;align-items:center;gap:8px}
-.step button{width:44px;height:44px;font-size:22px}
-.step output{min-width:36px;text-align:center;font-weight:bold}
+select,input[type=number],input[type=password]{background:#222;border:1px solid #777;border-radius:4px;padding:8px}
+input[type=number]{width:120px}
+input[type=password]{display:block;width:100%;box-sizing:border-box;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .ph{position:relative;aspect-ratio:1;background:#ccc;border:3px solid #ddd;transform:rotate(-.8deg)}
 .ph:nth-child(2n){transform:rotate(.9deg)}.ph:nth-child(3n){transform:rotate(.5deg)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph button{position:absolute;top:2px;right:2px;width:32px;height:32px;padding:0;background:#b94a4a;color:#fff;font-weight:bold}
-.msg{min-height:24px;margin:8px 0;font-weight:bold;color:#eee}
-.link{background:none;border:0;color:#eee;text-decoration:underline;padding:8px 0;font-size:15px}
+.msg{min-height:24px;margin:8px 0;font-weight:bold}
+#moreBtn{display:block;width:100%;padding:10px;margin-top:16px}
+.link{background:none;border:0;text-decoration:underline;padding:8px 0;font-size:15px}
 input[type=checkbox]{width:26px;height:26px}
 :focus-visible{outline:3px solid #6cf;outline-offset:2px}
 [hidden]{display:none!important}
@@ -56,7 +53,7 @@ input[type=checkbox]{width:26px;height:26px}
     <input id="code" type="password" placeholder="Family code" autocomplete="off" autocapitalize="none" required>
     <button class="add" type="submit">Continue</button>
   </form>
-  <div id="loginMsg" class="msg err"></div>
+  <div id="loginMsg" class="msg"></div>
 </section>
 
 <section id="app" hidden>
@@ -100,13 +97,14 @@ input[type=checkbox]{width:26px;height:26px}
      <option value="30">30 seconds</option>
    </select></div>
   <div class="row"><label for="shuffle">Mix up the order</label><input id="shuffle" type="checkbox"></div>
-  <div class="row"><span>Photos to keep</span>
-    <div class="step"><button id="less" aria-label="Keep fewer">−</button><output id="limit">50</output><button id="more" aria-label="Keep more">+</button></div></div>
-  <p>When you go over this number, the oldest photos are removed.</p>
+  <div class="row"><label for="limit">Photos to keep</label>
+    <input id="limit" type="number" min="1" max="100000" inputmode="numeric"></div>
+  <p>Up to 100,000. When you go over this number, the oldest photos are removed.</p>
 
   <h2>Your photos</h2>
   <div id="grid" class="grid"></div>
   <p id="empty" hidden>No photos yet. Tap “Add photos” to choose some.</p>
+  <button id="moreBtn" hidden>Show more photos</button>
 
   <button id="out" class="link" style="margin-top:28px">Forget the code on this phone</button>
 </section>
@@ -117,14 +115,17 @@ input[type=checkbox]{width:26px;height:26px}
 <script>
 const SUPABASE_URL = "https://nmhxnmsiztnlftizzqul.supabase.co";
 const SUPABASE_KEY = "sb_publishable_8K6B_MxD9m6Ham7pTl5K3w_bykvyV6_";
+const API = "https://frame-api.shortcircuits-rc.workers.dev"; // your API worker address
+const MAX = 100000, BATCH = 60;   // most photos kept / photos shown per tap on this page
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// This page sees every photo; the frame only gets the current 100.
+const viewer = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, storageKey: "viewer" }, global: { headers: { "x-view-all": "1" } } });
 const $ = s => document.querySelector(s);
-let settings = {mode:"slideshow", interval_seconds:10, photo_limit:50, shuffle:false}, photos = [];
+let settings = {mode:"slideshow", interval_seconds:10, photo_limit:MAX, shuffle:false}, photos = [], total = 0;
 
-const say = (t, bad) => { const m = $("#msg"); m.textContent = t; m.className = "msg" + (bad ? " err" : ""); };
+const say = t => { $("#msg").textContent = t; };
 const url = p => sb.storage.from("photos").getPublicUrl(p).data.publicUrl;
 
-const API = "https://frame-api.shortcircuits-rc.workers.dev"; // your API worker address
 async function api(action, args = {}) {
   const r = await fetch(API, { method: "POST",
     headers: { "content-type": "application/json", apikey: SUPABASE_KEY, "x-frame-code": localStorage.getItem("frameCode") || "" },
@@ -143,53 +144,70 @@ $("#loginForm").onsubmit = async e => {
 };
 $("#out").onclick = () => { localStorage.removeItem("frameCode"); location.reload(); };
 
+// Fetch the next batch of photos, newest first, plus the total number stored.
+async function fetchBatch() {
+  const r = await viewer.from("photos").select("*", { count: "exact" })
+    .order("created_at", { ascending: false }).order("id", { ascending: false })
+    .range(photos.length, photos.length + BATCH - 1);
+  if (r.error) { say("Couldn't reach the photo frame's storage. Check your internet connection."); return; }
+  photos.push(...r.data); total = r.count ?? photos.length;
+}
+
 async function load() {
   const s = await sb.from("settings").select("*").eq("id", 1).single();
-  if (s.data) settings = s.data;
-  const p = await sb.from("photos").select("*").order("created_at", { ascending: false });
-  photos = p.data || [];
-  if (s.error || p.error) say("Couldn't reach the photo frame's storage. Check your internet connection.", true);
-  render();
+  if (s.data) settings = s.data; else say("Couldn't load the frame's settings.");
+  photos = []; await fetchBatch(); render(); renderGrid();
 }
 
 function render() {
   document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === settings.mode));
   $("#interval").value = String(settings.interval_seconds);
-  $("#shuffle").checked = settings.shuffle;
-  $("#limit").textContent = settings.photo_limit;
-  $("#count").textContent = photos.length === 1 ? "1 photo on the frame" : photos.length + " photos on the frame";
-  $("#empty").hidden = photos.length > 0;
   $("#transition").value = String(settings.transition_seconds || 4);
-  const g = $("#grid"); g.innerHTML = "";
-  photos.forEach(ph => {
-    const d = document.createElement("div"); d.className = "ph";
-    d.innerHTML = '<img loading="lazy" alt="">'; d.firstChild.src = url(ph.storage_path);
-    const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Remove this photo");
-    x.onclick = () => removePhotos([ph], "Remove this photo from the frame?");
-    d.appendChild(x); g.appendChild(d);
-  });
+  $("#shuffle").checked = settings.shuffle;
+  $("#limit").value = settings.photo_limit;
 }
 
+function renderGrid() {
+  $("#count").textContent = total === 1 ? "1 photo on the frame" : total.toLocaleString() + " photos on the frame";
+  $("#empty").hidden = total > 0;
+  $("#moreBtn").hidden = photos.length >= total;
+  const g = $("#grid");
+  while (g.children.length > photos.length) g.lastChild.remove();
+  photos.forEach((ph, i) => {
+    if (g.children[i] && g.children[i].dataset.id === String(ph.id)) return;
+    const d = document.createElement("div"); d.className = "ph"; d.dataset.id = ph.id;
+    d.innerHTML = '<img loading="lazy" alt="">'; d.firstChild.src = url(ph.storage_path);
+    const x = document.createElement("button"); x.textContent = "×"; x.setAttribute("aria-label", "Remove this photo");
+    x.onclick = () => removePhoto(ph);
+    d.appendChild(x); g.insertBefore(d, g.children[i] || null);
+  });
+}
+$("#moreBtn").onclick = async () => {
+  $("#moreBtn").disabled = true; await fetchBatch(); renderGrid(); $("#moreBtn").disabled = false;
+};
+
 async function save(patch) {
+  const old = { ...settings };
   Object.assign(settings, patch); render();
-  try { await api("save_settings", { patch }); say("Saved. The frame will update in a few seconds."); }
-  catch (e) { say("Didn't save: " + e.message, true); }
+  try { await api("save_settings", { patch }); say("Saved. The frame will update in a few seconds."); return true; }
+  catch (e) { settings = old; render(); say("Didn't save: " + e.message); return false; }
 }
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => save({ mode: b.dataset.mode }));
 $("#interval").onchange = e => save({ interval_seconds: +e.target.value });
 $("#shuffle").onchange = e => save({ shuffle: e.target.checked });
 $("#transition").onchange = e => save({ transition_seconds: +e.target.value });
-$("#more").onclick = () => { if (settings.photo_limit < 200) save({ photo_limit: settings.photo_limit + 5 > 200 ? 200 : settings.photo_limit + 5 }); };
-$("#less").onclick = async () => {
-  const n = Math.max(1, settings.photo_limit - 5), doomed = photos.length - n;
-  if (doomed > 0 && !confirm("This will remove " + doomed + " of your oldest photos. Continue?")) return;
-  await save({ photo_limit: n }); await load();
+$("#limit").onchange = async e => {
+  const n = Math.floor(Number(e.target.value));
+  if (!(n >= 1 && n <= MAX)) { render(); say("Type a number from 1 to 100,000."); return; }
+  const doomed = total - n;
+  if (doomed > 0 && !confirm("This will remove " + doomed + " of your oldest photos. Continue?")) { render(); return; }
+  if (await save({ photo_limit: n })) await load();
 };
 
-async function removePhotos(list, ask) {
-  if (ask && !confirm(ask)) return;
-  try { await api("delete_photos", { ids: list.map(p => p.id) }); photos = photos.filter(p => !list.includes(p)); render(); }
-  catch (e) { say("That photo couldn't be removed. Try again.", true); }
+async function removePhoto(ph) {
+  if (!confirm("Remove this photo from the frame?")) return;
+  try { await api("delete_photos", { ids: [ph.id] }); photos = photos.filter(p => p !== ph); total--; renderGrid(); }
+  catch (e) { say("That photo couldn't be removed. Try again."); }
 }
 
 // Resize so the height is at most 480 and the width at most 1600 (the frame is 800 x 480).
@@ -234,8 +252,7 @@ $("#file").onchange = async e => {
     } catch (err) { failed++; }
   }
   await load(); $("#addBtn").disabled = false;
-    failed ? say(done + " added, " + failed + " didn't work. Try those again.", true)
-         : say(done === 1 ? "Photo added." : done + " photos added.");
+  say(failed ? done + " added, " + failed + " didn't work. Try those again." : done === 1 ? "Photo added." : done + " photos added.");
 };
 
 start();
